@@ -28,6 +28,16 @@
   .modal .card { width: 100%; max-width: 1000px; }
   .hint { font-size: .8rem; color: #9d95d6; margin-top: 4px; }
   .section-title { margin-top: 22px; }
+  .charm-row { display: grid; grid-template-columns: 1fr 120px 130px; gap: 6px; margin-bottom: 6px; }
+  .charm-row select, .charm-row input { padding: 8px; font-size: .9rem; }
+  table.settings { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  table.settings th { text-align: left; font-size: .8rem; color: #c9c2ff; padding: 6px; }
+  table.settings td { padding: 6px; border-top: 1px solid #3b3566; }
+  table.settings input { width: 90px; }
+  .pct { display: flex; align-items: center; gap: 6px; }
+  .pct input { width: 90px; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin-bottom: 10px; }
+  .cr .rar { font-size: .75rem; font-weight: 800; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -53,6 +63,23 @@
 
     <div id="list" class="grid"></div>
     <p id="empty" class="muted hidden">Ingen væsner endnu. Tryk på "+ Nyt væsen" for at komme i gang.</p>
+
+    <h2 class="section-title">Fangstchancer og point</h2>
+    <div class="card">
+      <table class="settings">
+        <thead><tr><th>Sjældenhed</th><th>Fangstchance uden charme</th><th>Point</th><th>Automatisk når</th></tr></thead>
+        <tbody id="rarityRows"></tbody>
+      </table>
+      <div class="settings-grid">
+        <div><label>Middelsvar giver</label><div class="pct"><input type="number" id="sMid" min="0" max="100"> <span>%-point ekstra</span></div></div>
+        <div><label>Perfekt kast giver</label><div class="pct"><input type="number" id="sPerfect" min="0" max="100"> <span>%-point ekstra</span></div></div>
+        <div><label>Forkert svar: chance for at hun stikker af</label><div class="pct"><input type="number" id="sWrong" min="0" max="100"> <span>%</span></div></div>
+        <div><label>Kast ved siden af: chance for at hun stikker af</label><div class="pct"><input type="number" id="sMiss" min="0" max="100"> <span>%</span></div></div>
+        <div><label>Efter hver tur: chance for at hun stikker af</label><div class="pct"><input type="number" id="sTurn" min="0" max="100"> <span>%</span></div></div>
+      </div>
+      <p class="hint">Rigtigt charmesvar = 100 % fangst, hvis man rammer med bolden. Ellers er chancen: grundchance for sjældenheden + middelsvar + perfekt kast.</p>
+      <div class="row"><button id="saveSettings">Gem indstillinger</button><button class="secondary" id="resetSettings">Gendan standard</button></div>
+    </div>
 
     <h2 class="section-title">Værktøjer</h2>
     <div class="card">
@@ -84,6 +111,10 @@
         <label>Type</label>
         <select id="fType"></select>
 
+        <label>Sjældenhed</label>
+        <select id="fRarity"></select>
+        <div class="hint" id="rarityHint"></div>
+
         <label>Varighed i naturen</label>
         <input id="fDur" maxlength="60" placeholder="Fx En kebab og en nat, 2 uger, 3 år">
 
@@ -92,6 +123,10 @@
 
         <label>Dex-tekst</label>
         <textarea id="fDex" maxlength="300" placeholder="Fx Når denne art først ses, mister hannen al dømmekraft."></textarea>
+
+        <label style="margin-top:18px">💬 Charmesvar (vises i tilfældig rækkefølge i kampen)</label>
+        <div id="charmRows"></div>
+        <div class="hint">Lad felterne stå tomme for at bruge standardsvar for typen. Animationen vælges automatisk ud fra teksten (fx "kebab" → 🥙), men du kan vælge selv.</div>
       </div>
 
       <div>

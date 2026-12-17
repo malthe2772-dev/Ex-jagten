@@ -137,3 +137,109 @@ EXJ.sampleCreatures = () => {
     figure: EXJ.randomFigure(),
   }));
 };
+
+// =============================================================
+//  SJÆLDENHED, INDSTILLINGER OG CHARME
+// =============================================================
+EXJ.RARITIES = [
+  { id: "common", name: "Almindelig", color: "#adb5bd", emoji: "⚪" },
+  { id: "rare", name: "Sjælden", color: "#3a86ff", emoji: "🔵" },
+  { id: "epic", name: "Episk", color: "#9d4edd", emoji: "🟣" },
+  { id: "legendary", name: "Legendarisk", color: "#ffd60a", emoji: "🟡" },
+];
+EXJ.rarityInfo = (id) => EXJ.RARITIES.find((r) => r.id === id) || EXJ.RARITIES[0];
+
+// Standard-indstillinger (kan ændres på admin-siden)
+EXJ.DEFAULT_SETTINGS = {
+  rarity: {
+    common: { chance: 50, points: 1 },
+    rare: { chance: 35, points: 2 },
+    epic: { chance: 20, points: 3 },
+    legendary: { chance: 8, points: 5 },
+  },
+  midBonus: 10,     // middelsvar: + procentpoint
+  wrongFlee: 50,    // forkert svar: chance (%) for at hun stikker af
+  missFlee: 70,     // kast ved siden af: chance (%) for at hun stikker af
+  perfectBonus: 10, // perfekt timing: + procentpoint
+  turnFlee: 8,      // almindelig chance (%) for at hun stikker af efter hver tur
+};
+EXJ.settingsWithDefaults = (s) => {
+  const d = JSON.parse(JSON.stringify(EXJ.DEFAULT_SETTINGS));
+  s = s || {};
+  for (const k of Object.keys(d)) if (k !== "rarity" && s[k] != null && !isNaN(+s[k])) d[k] = +s[k];
+  for (const r of Object.keys(d.rarity))
+    for (const f of ["chance", "points"]) {
+      const v = s.rarity && s.rarity[r] && s.rarity[r][f];
+      if (v != null && !isNaN(+v)) d.rarity[r][f] = +v;
+    }
+  return d;
+};
+
+// Automatisk sjældenhed ud fra hvor mange der er fundet samme sted
+EXJ.autoRarity = (count) => (count >= 5 ? "common" : count >= 3 ? "rare" : count === 2 ? "epic" : "legendary");
+EXJ.rarityOf = (c, all) => {
+  if (c && c.rarity && c.rarity !== "auto") return c.rarity;
+  const n = Object.values(all || {}).filter((x) => x.location === c.location).length;
+  return EXJ.autoRarity(n);
+};
+
+// Animationer til charme-svar
+EXJ.ANIMS = [
+  { id: "kebab", name: "Kebab", emoji: "🥙", re: /kebab|shawarma|durum|dürüm|pita/ },
+  { id: "drink", name: "Drink", emoji: "🍸", re: /drink|cocktail|mojito|gin|vodka|mai tai/ },
+  { id: "beer", name: "Øl", emoji: "🍺", re: /øl|bajer|beer|fadøl/ },
+  { id: "wine", name: "Vin / bobler", emoji: "🍷", re: /vin|rosé|champagne|bobler|prosecco/ },
+  { id: "shot", name: "Shot", emoji: "🥃", re: /shot|tequila|jäger|jager|snaps|fisk/ },
+  { id: "netflix", name: "Netflix / film", emoji: "📺", re: /netflix|film|serie|hygge|sofa|hbo/ },
+  { id: "flowers", name: "Blomster", emoji: "💐", re: /blomst|buket/ },
+  { id: "rose", name: "Rose", emoji: "🌹", re: /rose/ },
+  { id: "pizza", name: "Pizza", emoji: "🍕", re: /pizza/ },
+  { id: "burger", name: "Burger / mad", emoji: "🍔", re: /burger|mcd|mad|pomfrit/ },
+  { id: "sushi", name: "Sushi", emoji: "🍣", re: /sushi/ },
+  { id: "dinner", name: "Middag", emoji: "🍽️", re: /middag|restaurant|date/ },
+  { id: "coffee", name: "Kaffe", emoji: "☕", re: /kaffe|latte|cafe|café/ },
+  { id: "chocolate", name: "Chokolade / slik", emoji: "🍫", re: /chokolade|slik/ },
+  { id: "cake", name: "Kage", emoji: "🎂", re: /kage/ },
+  { id: "shake", name: "Proteinshake", emoji: "🥤", re: /shake|protein/ },
+  { id: "dance", name: "Dans", emoji: "🕺", re: /dans/ },
+  { id: "music", name: "Musik", emoji: "🎵", re: /musik|sang|synge|spotify|playlist/ },
+  { id: "sms", name: "Besked / sms", emoji: "📱", re: /sms|besked|snap|skriv|tinder|insta/ },
+  { id: "gift", name: "Gave", emoji: "🎁", re: /gave/ },
+  { id: "ring", name: "Ring", emoji: "💍", re: /ring|fri |frieri|gift/ },
+  { id: "kiss", name: "Kys", emoji: "💋", re: /kys/ },
+  { id: "joke", name: "Joke", emoji: "😂", re: /joke|grin|sjov|vittighed/ },
+  { id: "party", name: "Fest", emoji: "🎉", re: /fest|party|byen/ },
+  { id: "taxi", name: "Taxa", emoji: "🚕", re: /taxa|taxi|uber/ },
+  { id: "money", name: "Penge", emoji: "💸", re: /penge|betal|spender|giver/ },
+  { id: "muscle", name: "Muskler / træning", emoji: "💪", re: /muskel|træn|form|gym|fitness/ },
+  { id: "run", name: "Løb", emoji: "🏃", re: /løb/ },
+  { id: "moon", name: "Hjem og sove", emoji: "🌙", re: /hjem|sove|seng|godnat/ },
+  { id: "ear", name: "Lytte", emoji: "👂", re: /lyt/ },
+  { id: "dog", name: "Hund", emoji: "🐶", re: /hund|hvalp/ },
+  { id: "car", name: "Bil", emoji: "🚗", re: /bil|kør/ },
+  { id: "question", name: "Spørgsmål", emoji: "❓", re: /spørg/ },
+  { id: "heart", name: "Hjerter / kompliment", emoji: "💖", re: /kompliment|smuk|flot|lækker|ros |sød/ },
+];
+EXJ.animById = (id) => EXJ.ANIMS.find((a) => a.id === id);
+EXJ.animFor = (charm) => {
+  if (charm && charm.anim && charm.anim !== "auto" && EXJ.animById(charm.anim)) return EXJ.animById(charm.anim);
+  const t = ((charm && charm.text) || "").toLowerCase();
+  return EXJ.ANIMS.find((a) => a.re.test(t)) || EXJ.animById("heart");
+};
+
+// Standard-charmesvar pr. type (bruges hvis du ikke selv har skrevet nogen)
+EXJ.DEFAULT_CHARMS = {
+  kaos: [["Byd på shots", "right"], ["Foreslå en efterfest", "mid"], ["Foreslå en rolig aften hjemme", "wrong"]],
+  sofa: [["Foreslå Netflix og hygge", "right"], ["Bestil en pizza", "mid"], ["Inviter med til løb kl. 6", "wrong"]],
+  wifey: [["Giv hende blomster", "right"], ["Inviter på middag", "mid"], ["Spørg om hun har en single veninde", "wrong"]],
+  drama: [["Lyt til hele historien", "right"], ["Byd på et glas vin", "mid"], ["Sig 'slap nu af'", "wrong"]],
+  mystisk: [["Send en kryptisk besked", "right"], ["Byd på en kaffe", "mid"], ["Stil 20 spørgsmål", "wrong"]],
+  fitness: [["Giv hende en proteinshake", "right"], ["Ros hendes form", "mid"], ["Byd på en kebab", "wrong"]],
+  festdyr: [["Byd op til dans", "right"], ["Byd på en drink", "mid"], ["Foreslå at gå hjem og sove", "wrong"]],
+};
+EXJ.charmsOf = (c) => {
+  const own = (c.charms || []).filter((x) => x && x.text && x.text.trim());
+  if (own.length) return own;
+  const d = EXJ.DEFAULT_CHARMS[c.type] || EXJ.DEFAULT_CHARMS.festdyr;
+  return d.map(([text, effect]) => ({ text, effect, anim: "auto" }));
+};

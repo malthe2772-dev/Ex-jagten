@@ -5,14 +5,25 @@
     return `<span class="badge" style="background:${t.color}">${t.emoji} ${EXJ.esc(t.name)}</span>`;
   };
 
+  EXJ.rarityBadge = (rid) => {
+    const r = EXJ.rarityInfo(rid);
+    return `<span class="badge" style="background:${r.color};color:${rid === "legendary" || rid === "common" ? "#1b1b2f" : "#fff"}">${r.emoji} ${r.name}</span>`;
+  };
+  EXJ.pointsFor = (rid, settings) => {
+    const s = settings || EXJ.settingsWithDefaults(null);
+    return s.rarity[rid] ? s.rarity[rid].points : 1;
+  };
+
   EXJ.dexCardHTML = (c, opts = {}) => {
     const scale = opts.scale || 4;
     const loc = EXJ.locById(c.location);
-    return `<div class="dex-card">
+    const rid = opts.rarity || "common";
+    return `<div class="dex-card r-${rid}">
       <div class="fig"><img class="pixel" src="${EXJ.figureURL(c.figure, c.type, scale)}" width="${EXJ.FIG_W * scale}" height="${EXJ.FIG_H * scale}" alt=""></div>
       <div>
         <h3>${EXJ.esc(c.name)}</h3>
-        ${EXJ.typeBadge(c.type)}
+        ${EXJ.typeBadge(c.type)} ${opts.rarity ? EXJ.rarityBadge(rid) : ""}
+        ${opts.points != null ? `<div style="margin-top:4px;font-weight:800;color:#ffd60a">+${opts.points} point</div>` : ""}
         <dl>
           <dt>Findested</dt><dd>${EXJ.esc(loc.short)}</dd>
           <dt>Varighed i naturen</dt><dd>${EXJ.esc(c.duration || "–")}</dd>

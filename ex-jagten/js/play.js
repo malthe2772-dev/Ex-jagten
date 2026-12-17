@@ -24,6 +24,8 @@
       .filter((id) => caught[id].by === pid && creatures[id])
       .sort((a, b) => caught[a].at - caught[b].at);
 
+  const myPoints = () => myCatches().reduce((sum, id) => sum + EXJ.pointsFor(EXJ.rarityOf(creatures[id], creatures), settings), 0);
+
   function show(id) {
     if (current === id) return;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("hidden", s.id !== id));
@@ -34,6 +36,8 @@
   // ---------- data ----------
   Backend.on("players", (v) => { players = v || {}; loaded.players = true; route(); });
   Backend.on("creatures", (v) => { creatures = v || {}; loaded.creatures = true; route(); });
+  let settings = EXJ.settingsWithDefaults(null);
+  Backend.on("settings", (v) => { settings = EXJ.settingsWithDefaults(v); if (battle) renderHearts(); });
   Backend.on("caught", (v) => { caught = v || {}; loaded.caught = true; onCaughtChange(); route(); });
   Backend.on("game", (v) => {
     const oldRound = game && game.round;
@@ -99,8 +103,8 @@
   // ---------- slut ----------
   function showEnd() {
     const ids = myCatches();
-    $("eCount").textContent = ids.length + (ids.length === 1 ? " væsen" : " væsner");
-    const html = ids.map((id) => EXJ.dexCardHTML(creatures[id], { scale: 3 })).join("");
+    $("eCount").textContent = (ids.length === 1 ? "1 væsen" : ids.length + " væsner") + " · " + myPoints() + " point";
+    const html = ids.map((id) => EXJ.dexCardHTML(creatures[id], { scale: 3, rarity: EXJ.rarityOf(creatures[id], creatures), points: EXJ.pointsFor(EXJ.rarityOf(creatures[id], creatures), settings) })).join("");
     if ($("eList").dataset.h !== html) { $("eList").innerHTML = html; $("eList").dataset.h = html; }
     show("scrEnd");
   }
@@ -109,7 +113,7 @@
   function renderDex() {
     const ids = myCatches();
     $("dList").innerHTML = ids.length
-      ? ids.map((id) => EXJ.dexCardHTML(creatures[id], { scale: 3 })).join("")
+      ? ids.map((id) => EXJ.dexCardHTML(creatures[id], { scale: 3, rarity: EXJ.rarityOf(creatures[id], creatures), points: EXJ.pointsFor(EXJ.rarityOf(creatures[id], creatures), settings) })).join("")
       : `<p class="muted" style="text-align:center">Du har ikke fanget nogen endnu. Gå ud i det høje græs!</p>`;
   }
   $("hDex").onclick = () => { renderDex(); overlay = "dex"; route(); };
@@ -301,7 +305,7 @@
       const z = W.zoneAt(Math.floor(pos.x), Math.floor(pos.y));
       const n = Object.keys(creatures).filter((id) => isUncaught(id) && locOf(id) === z.id).length;
       $("hZone").textContent = `📍 ${z.name} · ${n === 0 ? "ingen her" : n + " gemmer sig her"}`;
-      $("hCount").textContent = myCatches().length;
+      $("hCount").textContent = myCatches().length + " · " + myPoints() + "p";
     }
   }, 250);
 
@@ -336,17 +340,8 @@
     "spørger, om du kan huske hendes navn.",
     "nævner sin ex. Igen.",
   ];
-  const CHARM = [
-    "Du giver hende et kompliment. Det virker! 💖",
-    "Du byder på en drink. 🍸",
-    "Du fortæller din bedste historie. Hun griner! 😂",
-    "Du husker hendes navn! Point! ✨",
-    "Du laver dine bedste dansemoves. 🕺",
-    "Du spørger ind til hendes dag. Lytter faktisk. 👂",
-  ];
   const EFFECTS = [
     { text: "Du er helt forvirret – vent 3 sekunder!", apply: (b) => (b.lock = 3) },
-    { text: "Al din charme er væk!", apply: (b) => (b.charm = 0) },
     { text: "Hun kigger mod udgangen …", apply: (b) => (b.flee += 0.12) },
     { text: "Din næste Flirt-bold bliver sværere at ramme!", apply: (b) => (b.hard = true) },
     { text: "Du mister helt pusten – vent 4 sekunder!", apply: (b) => (b.lock = 4) },
@@ -355,17 +350,28 @@
   function setMsg(html) { $("bMsg").innerHTML = html; }
   function setActions(on) {
     $("bActions").classList.toggle("hidden", !on);
-    ["aThrow", "aCharm", "aRun"].forEach((id) => ($(id).disabled = !on));
+    ["aThrow", "aRun"].forEach((id) => ($(id).disabled = !on));
+    $("aCharm").disabled = !on || (battle && battle.charmed);
+    $("bCharms").classList.add("hidden");
+  }
+  // fangstchance i procent
+  function chanceOf(b, perfect) {
+    if (b.guaranteed) return 100;
+    const base = settings.rarity[b.rarity] ? settings.rarity[b.rarity].chance : 30;
+    return Math.max(0, Math.min(100, base + b.bonus + (perfect ? settings.perfectBonus : 0)));
   }
   function renderHearts() {
     const b = battle;
     if (!b) return;
-    $("bHearts").textContent = b.charm ? "Charme: " + "💖".repeat(b.charm) : "";
+    const ch = chanceOf(b, false);
+    const col = ch >= 100 ? "#2a9d8f" : ch >= 40 ? "#e09f00" : "#d62828";
+    $("bHearts").innerHTML = `Fangstchance: <b style="color:${col}">${ch} %</b>${b.guaranteed ? " 💘" : ""}`;
   }
 
   function startBattle(cid) {
     const c = creatures[cid];
-    battle = { cid, c, charm: 0, flee: 0, hard: false, lock: 0, over: false };
+    const rarity = EXJ.rarityOf(c, creatures);
+    battle = { cid, c, rarity, bonus: 0, guaranteed: false, charmed: false, flee: 0, hard: false, lock: 0, over: false };
     overlay = "battle";
     vibrate([60, 40, 60]);
     const fl = document.createElement("div");
@@ -374,7 +380,7 @@
     setTimeout(() => fl.remove(), 1300);
 
     $("bName").textContent = c.name;
-    $("bType").innerHTML = EXJ.typeBadge(c.type) + ` <span style="font-size:.85rem;font-weight:700">📍 ${EXJ.esc(EXJ.locById(c.location).short)}</span>`;
+    $("bType").innerHTML = EXJ.typeBadge(c.type) + " " + EXJ.rarityBadge(rarity) + ` <span style="font-size:.85rem;font-weight:700">📍 ${EXJ.esc(EXJ.locById(c.location).short)}</span>`;
     const img = $("bFig");
     img.className = "pixel b-fig";
     img.src = EXJ.figureURL(c.figure, c.type, 8);
@@ -384,7 +390,9 @@
     $("bTarget").classList.add("hidden");
     $("bContinue").classList.add("hidden");
     renderHearts();
-    setMsg(`En vild <b>${EXJ.esc(c.name)}</b> dukkede op!`);
+    const ri = EXJ.rarityInfo(rarity);
+    setMsg(rarity === "legendary" ? `✨ En <b style="color:${ri.color}">LEGENDARISK</b> <b>${EXJ.esc(c.name)}</b> dukkede op! ✨`
+      : `En vild <b>${EXJ.esc(c.name)}</b> dukkede op!`);
     setActions(true);
     route();
   }
@@ -470,9 +478,16 @@
     if (q === "miss") {
       ball.classList.add("miss");
       setMsg("Bolden fløj helt ved siden af! 🙈");
-      await sleep(900);
+      await sleep(1000);
       ball.className = "ball hidden";
-      return creatureTurn(b);
+      if (!alive(b)) return;
+      if (Math.random() * 100 < settings.missFlee) {
+        $("bFig").classList.add("flee");
+        return finishBattle(`<b>${EXJ.esc(b.c.name)}</b> så det dårlige kast og stak af! 💨`);
+      }
+      setMsg(`Puha … <b>${EXJ.esc(b.c.name)}</b> blev stående!`);
+      await sleep(1000);
+      return creatureTurn(b, true);
     }
     ball.classList.add("throw");
     setMsg(q === "perfect" ? "PERFEKT kast! 🔥" : "Godt kast!");
@@ -480,8 +495,8 @@
     if (!alive(b)) return;
     fig.classList.remove("enter");
     fig.classList.add("gone");
-    const chance = Math.min(0.95, 0.3 + 0.12 * b.charm + (q === "perfect" ? 0.35 : 0.15));
-    const success = Math.random() < chance;
+    const chance = chanceOf(b, q === "perfect");
+    const success = chance >= 100 || Math.random() * 100 < chance;
     const wobbles = success ? 3 : 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < wobbles; i++) {
       await sleep(250);
@@ -501,14 +516,14 @@
         ball.className = "ball hidden";
         return finishBattle(`For sent! <b>${EXJ.esc(who)}</b> nåede at fange <b>${EXJ.esc(b.c.name)}</b> først! 😱`);
       }
-      Backend.push("feed", { pid, cid: b.cid, at: Backend.now() });
+      Backend.push("feed", { pid, cid: b.cid, at: Backend.now(), rarity: b.rarity });
       vibrate([100, 50, 200]);
       setMsg(`Yes! <b>${EXJ.esc(b.c.name)}</b> blev fanget! 🎉`);
       await sleep(1000);
       if (battle !== b) return;
       b.over = true;
       battle = null;
-      $("cCard").innerHTML = EXJ.dexCardHTML(b.c, { scale: 4 });
+      $("cCard").innerHTML = EXJ.dexCardHTML(b.c, { scale: 4, rarity: b.rarity, points: EXJ.pointsFor(b.rarity, settings) });
       overlay = "caught";
       route();
       return;
@@ -521,16 +536,95 @@
     creatureTurn(b);
   };
 
-  $("aCharm").onclick = async () => {
+  // ---------- charme ----------
+  $("aCharm").onclick = () => {
     const b = battle;
-    if (!alive(b)) return;
-    setActions(false);
-    if (b.charm >= 3) setMsg("Du er allerede så charmerende, som du kan blive. Kast nu den bold! 😅");
-    else { b.charm++; setMsg(pick(CHARM)); }
-    renderHearts();
-    await sleep(1300);
-    creatureTurn(b);
+    if (!alive(b) || b.charmed) return;
+    $("bActions").classList.add("hidden");
+    const opts = EXJ.charmsOf(b.c).slice(0, 3).map((x, i) => ({ ...x, i }));
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    setMsg("Hvad siger du til hende? 💬");
+    const box = $("bCharms");
+    box.innerHTML = opts.map((o, k) => `<button class="secondary" data-k="${k}">${EXJ.animFor(o).emoji} ${EXJ.esc(o.text)}</button>`).join("") +
+      `<button class="cancel" data-k="x">← Tilbage</button>`;
+    box.classList.remove("hidden");
+    box.querySelectorAll("button").forEach((btn) => (btn.onclick = () => {
+      box.classList.add("hidden");
+      if (btn.dataset.k === "x") return setActions(true);
+      doCharm(b, opts[+btn.dataset.k]);
+    }));
   };
+
+  async function doCharm(b, opt) {
+    if (!alive(b)) return;
+    b.charmed = true;
+    setActions(false);
+    $("bActions").classList.add("hidden");
+    const anim = EXJ.animFor(opt);
+    const name = `<b>${EXJ.esc(b.c.name)}</b>`;
+    setMsg(`Du: <i>"${EXJ.esc(opt.text)}"</i>`);
+    // taleboble + flyvende ting
+    const stage = document.querySelector(".b-stage");
+    const bub = document.createElement("div");
+    bub.className = "speech";
+    bub.textContent = opt.text;
+    stage.appendChild(bub);
+    const fly = document.createElement("div");
+    fly.className = "charm-fly";
+    fly.textContent = anim.emoji;
+    stage.appendChild(fly);
+    await sleep(1100);
+    fly.remove();
+    bub.remove();
+    if (!alive(b)) return;
+    const fig = $("bFig");
+    fig.classList.remove("enter", "hit", "love");
+    void fig.offsetWidth;
+    if (opt.effect === "right") {
+      b.guaranteed = true;
+      burst(stage, ["💘", "💖", "💕", "😍"], 10);
+      fig.classList.add("love");
+      vibrate([50, 30, 50, 30, 120]);
+      setMsg(`${name} smelter fuldstændig! 💘<br><b style="color:#06d6a0">100 % fangst</b>, hvis du rammer med bolden!`);
+      renderHearts();
+      await sleep(2000);
+    } else if (opt.effect === "mid") {
+      b.bonus += settings.midBonus;
+      burst(stage, ["✨", "🙂"], 5);
+      setMsg(`${name} smiler lidt. Det går … okay. <b style="color:#ffd60a">+${settings.midBonus} %</b>`);
+      renderHearts();
+      await sleep(1800);
+    } else {
+      burst(stage, ["💢", "🙄", "😒"], 6);
+      fig.classList.add("hit");
+      vibrate(150);
+      setMsg(`Uha … det faldt ikke i god jord hos ${name}. 😬`);
+      await sleep(1600);
+      if (!alive(b)) return;
+      if (Math.random() * 100 < settings.wrongFlee) {
+        fig.classList.add("flee");
+        return finishBattle(`${name} gad ikke mere og stak af! 💨`);
+      }
+      setMsg(`${name} blev – men hun er ikke imponeret.`);
+      await sleep(1200);
+    }
+    fig.classList.remove("hit");
+    renderHearts();
+    creatureTurn(b);
+  }
+
+  function burst(stage, emojis, n) {
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement("div");
+      e.className = "burst-emoji";
+      e.textContent = emojis[i % emojis.length];
+      e.style.left = 30 + Math.random() * 40 + "%";
+      e.style.animationDelay = Math.random() * 0.4 + "s";
+      e.style.setProperty("--dx", (Math.random() - 0.5) * 160 + "px");
+      stage.appendChild(e);
+      setTimeout(() => e.remove(), 2200);
+    }
+  }
 
   $("aRun").onclick = async () => {
     const b = battle;
@@ -541,10 +635,10 @@
     if (battle === b) $("bContinue").click();
   };
 
-  async function creatureTurn(b) {
+  async function creatureTurn(b, skipFlee) {
     if (!alive(b)) return;
     const name = `<b>${EXJ.esc(b.c.name)}</b>`;
-    if (Math.random() < 0.08 + b.flee) {
+    if (!skipFlee && Math.random() < settings.turnFlee / 100 + b.flee) {
       $("bFig").classList.add("flee");
       return finishBattle(`${name} stak af! 💨`);
     }

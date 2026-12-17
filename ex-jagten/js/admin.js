@@ -3,6 +3,7 @@
   let creatures = {};
   let editId = null;
   let fig = EXJ.defaultFigure();
+  let settings = EXJ.settingsWithDefaults(null);
 
   // ---------- PIN ----------
   const unlock = () => {
@@ -25,6 +26,10 @@
       creatures = v || {};
       renderList();
     });
+    Backend.on("settings", (v) => {
+      settings = EXJ.settingsWithDefaults(v);
+      renderSettings();
+    });
   }
 
   function renderList() {
@@ -38,6 +43,7 @@
           <img class="pixel" src="${EXJ.figureURL(c.figure, c.type, 3)}" width="96" height="120" alt="">
           <div class="n">${EXJ.esc(c.name)}</div>
           ${EXJ.typeBadge(c.type)}
+          ${rarityLabel(c)}
           <div class="l">📍 ${EXJ.esc(EXJ.locById(c.location).short)}</div>
         </div>`;
       })
@@ -45,8 +51,67 @@
     $("list").querySelectorAll(".cr").forEach((el) => (el.onclick = () => openEditor(el.dataset.id)));
   }
 
+  function rarityLabel(c) {
+    const r = EXJ.rarityInfo(EXJ.rarityOf(c, creatures));
+    return `<div class="rar" style="color:${r.color}">${r.emoji} ${r.name}${!c.rarity || c.rarity === "auto" ? "" : " (valgt)"}</div>`;
+  }
+
+  // ---------- indstillinger ----------
+  const autoText = { common: "5+ samme sted", rare: "3-4 samme sted", epic: "2 samme sted", legendary: "Kun én samme sted" };
+  function renderSettings() {
+    $("rarityRows").innerHTML = EXJ.RARITIES.map((r) => `<tr>
+      <td style="color:${r.color};font-weight:800">${r.emoji} ${r.name}</td>
+      <td><div class="pct"><input type="number" min="0" max="100" data-r="${r.id}" data-f="chance" value="${settings.rarity[r.id].chance}"> %</div></td>
+      <td><input type="number" min="0" max="100" data-r="${r.id}" data-f="points" value="${settings.rarity[r.id].points}"></td>
+      <td class="muted">${autoText[r.id]}</td></tr>`).join("");
+    $("sMid").value = settings.midBonus;
+    $("sPerfect").value = settings.perfectBonus;
+    $("sWrong").value = settings.wrongFlee;
+    $("sMiss").value = settings.missFlee;
+    $("sTurn").value = settings.turnFlee;
+  }
+  $("saveSettings").onclick = async () => {
+    const out = { rarity: {}, midBonus: +$("sMid").value, perfectBonus: +$("sPerfect").value, wrongFlee: +$("sWrong").value, missFlee: +$("sMiss").value, turnFlee: +$("sTurn").value };
+    $("rarityRows").querySelectorAll("input").forEach((i) => {
+      out.rarity[i.dataset.r] = out.rarity[i.dataset.r] || {};
+      out.rarity[i.dataset.r][i.dataset.f] = +i.value;
+    });
+    await Backend.set("settings", EXJ.settingsWithDefaults(out));
+    EXJ.toast("Indstillinger gemt");
+  };
+  $("resetSettings").onclick = async () => {
+    if (!confirm("Gendan standardindstillinger?")) return;
+    await Backend.set("settings", EXJ.DEFAULT_SETTINGS);
+  };
+
   // ---------- editor ----------
   $("fLoc").innerHTML = EXJ.LOCATIONS.map((l) => `<option value="${l.id}">${EXJ.esc(l.short)} (${EXJ.esc(l.name)})</option>`).join("");
+  $("fRarity").innerHTML = `<option value="auto">Automatisk (ud fra findested)</option>` +
+    EXJ.RARITIES.map((r) => `<option value="${r.id}">${r.emoji} ${r.name}</option>`).join("");
+  const animOpts = `<option value="auto">✨ Automatisk</option>` + EXJ.ANIMS.map((a) => `<option value="${a.id}">${a.emoji} ${EXJ.esc(a.name)}</option>`).join("");
+  $("charmRows").innerHTML = [0, 1, 2].map((i) => `<div class="charm-row">
+      <input id="cText${i}" maxlength="50" placeholder="${["Fx Byd på en kebab", "Fx Foreslå Netflix", "Fx Spørg om hendes veninde"][i]}">
+      <select id="cEff${i}"><option value="right">✅ Rigtigt</option><option value="mid">➖ Middel</option><option value="wrong">❌ Forkert</option></select>
+      <select id="cAnim${i}">${animOpts}</select>
+    </div>`).join("");
+  function updateRarityHint() {
+    const tmp = { location: $("fLoc").value, rarity: $("fRarity").value };
+    const others = Object.assign({}, creatures);
+    if (editId) delete others[editId];
+    others.__new = tmp;
+    const r = EXJ.rarityInfo(EXJ.rarityOf(tmp, others));
+    const s = settings.rarity[r.id];
+    $("rarityHint").innerHTML = `Bliver: <b style="color:${r.color}">${r.emoji} ${r.name}</b> · ${s.chance} % fangstchance uden charme · ${s.points} point`;
+  }
+  $("fRarity").onchange = updateRarityHint;
+  $("fLoc").addEventListener("change", updateRarityHint);
+  [0, 1, 2].forEach((i) => ($("cText" + i).oninput = () => {
+    const sel = $("cAnim" + i);
+    if (sel.dataset.manual) return;
+    sel.value = EXJ.animFor({ text: $("cText" + i).value }).id;
+  }));
+  [0, 1, 2].forEach((i) => ($("cAnim" + i).onchange = () => ($("cAnim" + i).dataset.manual = $("cAnim" + i).value === "auto" ? "" : "1")));
+
   $("fType").innerHTML = EXJ.TYPES.map((t) => `<option value="${t.id}">${t.emoji} ${EXJ.esc(t.name)}</option>`).join("");
 
   function chips(elId, options, key) {
@@ -86,7 +151,18 @@
     $("fDur").value = c.duration || "";
     $("fSpec").value = c.special || "";
     $("fDex").value = c.dex || "";
+    $("fRarity").value = c.rarity || "auto";
+    const ch = c.charms || [];
+    const effDefault = ["right", "mid", "wrong"];
+    [0, 1, 2].forEach((i) => {
+      const x = ch[i] || {};
+      $("cText" + i).value = x.text || "";
+      $("cEff" + i).value = x.effect || effDefault[i];
+      $("cAnim" + i).value = x.anim && x.anim !== "auto" ? x.anim : x.text ? EXJ.animFor(x).id : "auto";
+      $("cAnim" + i).dataset.manual = x.anim && x.anim !== "auto" ? "1" : "";
+    });
     fig = Object.assign(EXJ.defaultFigure(), c.figure || {});
+    updateRarityHint();
     $("delBtn").classList.toggle("hidden", !id);
     $("modal").classList.remove("hidden");
     refresh();
@@ -106,6 +182,10 @@
       duration: $("fDur").value.trim(),
       special: $("fSpec").value.trim(),
       dex: $("fDex").value.trim(),
+      rarity: $("fRarity").value,
+      charms: [0, 1, 2]
+        .map((i) => ({ text: $("cText" + i).value.trim(), effect: $("cEff" + i).value, anim: $("cAnim" + i).dataset.manual ? $("cAnim" + i).value : "auto" }))
+        .filter((x) => x.text),
       figure: fig,
     };
     if (editId) await Backend.set("creatures/" + editId, data);
@@ -122,7 +202,7 @@
 
   // ---------- værktøjer ----------
   $("exportBtn").onclick = () => {
-    const blob = new Blob([JSON.stringify({ creatures }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ creatures, settings }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "ex-jagten-backup.json";
@@ -138,6 +218,7 @@
       const n = Object.keys(list).length;
       if (!confirm(`Hent ${n} væsner fra backup? Væsner med samme ID bliver overskrevet.`)) return;
       await Backend.update("creatures", list);
+      if (data.settings) await Backend.set("settings", EXJ.settingsWithDefaults(data.settings));
       EXJ.toast(n + " væsner hentet");
     } catch (err) {
       alert("Kunne ikke læse filen: " + err.message);

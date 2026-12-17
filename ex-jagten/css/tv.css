@@ -52,6 +52,11 @@ h2 { font-size: 3vh; }
 .pcard { display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; max-width: 85vw; animation: pop .5s; }
 .pcard .figbox { background: radial-gradient(circle, #3d3580 0%, #241e4f 70%); border: .5vh solid #ffd60a; border-radius: 3vh; padding: 2vh; }
 .pcard .figbox img { height: 60vh; display: block; }
+.figbox.r-rare { border-color: #3a86ff !important; }
+.figbox.r-epic { border-color: #9d4edd !important; box-shadow: 0 0 4vh #9d4edd99; }
+.figbox.r-legendary { border-color: #ffd60a !important; box-shadow: 0 0 6vh #ffd60acc; animation: glow 1.2s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 10vh #ffd60a; } }
+.figbox.r-common { border-color: #adb5bd !important; }
 .pcard h1 { font-size: 8vh; margin: 0 0 1vh; }
 .pcard .badge { font-size: 2.8vh; padding: .6vh 2vh; }
 .pcard dl { display: grid; grid-template-columns: auto 1fr; gap: 1.4vh 3vh; font-size: 3.4vh; margin: 3vh 0; }

@@ -60,6 +60,21 @@ body { touch-action: none; user-select: none; -webkit-user-select: none; }
 .target { position: absolute; left: 50%; top: 45%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 5px solid #06d6a0; z-index: 5; box-shadow: 0 0 0 4px #1b1b2f88; }
 .target .ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 5px solid #ff4d6d; transform: translate(-50%, -50%); }
 
+.charms { display: grid; gap: 8px; }
+.charms button { text-align: left; font-size: 1rem; padding: 14px; }
+.charms .cancel { background: transparent; box-shadow: none; color: #9d95d6; text-align: center; padding: 6px; }
+.speech { position: absolute; left: 6%; bottom: 8%; max-width: 60%; background: #fff; color: #1b1b2f; font-weight: 800; padding: 10px 14px; border-radius: 16px 16px 16px 4px; border: 3px solid #1b1b2f; z-index: 6; animation: pop .3s; }
+@keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.1); } }
+.charm-fly { position: absolute; left: 20%; bottom: 10%; font-size: 64px; z-index: 7; animation: charmfly 1s ease-in forwards; }
+@keyframes charmfly { 0% { transform: translate(0, 0) scale(.6) rotate(0); } 60% { transform: translate(28vw, -30vh) scale(1.3) rotate(320deg); } 100% { transform: translate(30vw, -22vh) scale(.2) rotate(400deg); opacity: 0; } }
+.burst-emoji { position: absolute; bottom: 35%; font-size: 34px; z-index: 6; animation: floatup 1.8s ease-out forwards; opacity: 0; }
+@keyframes floatup { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -40vh) scale(1.2); } }
+.b-fig.love { animation: love .5s ease-in-out 3; }
+@keyframes love { 50% { transform: scale(1.08) translateY(-12px); } }
+.dex-card.r-rare { border-color: #3a86ff; }
+.dex-card.r-epic { border-color: #9d4edd; box-shadow: 0 0 18px #9d4edd88; }
+.dex-card.r-legendary { border-color: #ffd60a; box-shadow: 0 0 26px #ffd60aaa; }
+
 .caught-title { font-size: 2rem; color: #ffd60a; }
 .dex-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .dex-list { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; margin: 10px auto 30px; text-align: left; }

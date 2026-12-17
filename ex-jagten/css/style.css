@@ -55,4 +55,8 @@ label { display: block; font-size: .85rem; font-weight: 700; margin: 10px 0 4px;
 .dex-card dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: .95rem; }
 .dex-card dt { color: #c9c2ff; font-weight: 700; }
 .dex-card dd { margin: 0; }
+.dex-card.r-common { border-color: #adb5bd; }
+.dex-card.r-rare { border-color: #3a86ff; }
+.dex-card.r-epic { border-color: #9d4edd; box-shadow: 0 0 18px #9d4edd88; }
+.dex-card.r-legendary { border-color: #ffd60a; box-shadow: 0 0 26px #ffd60aaa; }
 .dex-card .dex-text { grid-column: 1 / -1; font-style: italic; background: #15112f; border-radius: 10px; padding: 10px; margin-top: 6px; }
