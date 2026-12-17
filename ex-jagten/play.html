@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14112b">
+<title>Ex-Jagten</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/play.css">
+</head>
+<body>
+
+<!-- Tilmelding -->
+<section id="scrJoin" class="screen center hidden">
+  <h1 class="title-font big-title">Ex-Jagten</h1>
+  <p class="muted">Skriv dit navn og vælg farve</p>
+  <div class="card" style="width:100%;max-width:360px">
+    <label>Dit trænernavn</label>
+    <input id="jName" maxlength="16" placeholder="Fx Mads" autocomplete="off">
+    <label>Farve</label>
+    <div id="jColors" class="colors"></div>
+    <div style="text-align:center;margin-top:12px"><img id="jPreview" class="pixel" width="72" height="96" alt=""></div>
+    <button id="jBtn" style="width:100%;margin-top:12px">Vær med!</button>
+  </div>
+</section>
+
+<!-- Venter -->
+<section id="scrLobby" class="screen center hidden">
+  <img id="lAvatar" class="pixel" width="96" height="128" alt="">
+  <h2 id="lName"></h2>
+  <p class="big">Du er med! 🎉</p>
+  <p class="muted">Venter på at spillet starter…<br>Kig op på tv'et.</p>
+  <p class="muted" id="lCount"></p>
+  <div class="card tips">
+    <b>Sådan spiller du</b>
+    <ul>
+      <li>Gå rundt med joysticket (sæt fingeren på skærmen og træk).</li>
+      <li>Væsnerne gemmer sig i det <b>høje græs</b>.</li>
+      <li>Hvert område er et findested: Bar, Fitness, Festival …</li>
+      <li>Kast din <b>Flirt-bold</b>, når ringen rammer cirklen!</li>
+      <li>Når én har fanget et væsen, er det væk for de andre.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Spil -->
+<section id="scrGame" class="screen hidden">
+  <canvas id="world"></canvas>
+  <div class="hud">
+    <div class="hud-l">
+      <div id="hTimer" class="timer">5:00</div>
+      <div id="hZone" class="zone"></div>
+    </div>
+    <button id="hDex" class="dex-btn">📖 <span id="hCount">0</span></button>
+  </div>
+  <div id="joy" class="joy hidden"><div class="knob"></div></div>
+</section>
+
+<!-- Kamp -->
+<section id="scrBattle" class="screen battle hidden">
+  <div class="b-top">
+    <div class="b-info">
+      <div class="b-name" id="bName"></div>
+      <div id="bType"></div>
+      <div class="b-hearts" id="bHearts"></div>
+    </div>
+    <div class="b-stage">
+      <div class="platform"></div>
+      <img id="bFig" class="pixel b-fig" alt="">
+      <div id="bBall" class="ball hidden"></div>
+      <div id="bTarget" class="target hidden"><div class="ring"></div></div>
+    </div>
+  </div>
+  <div class="b-bottom">
+    <div class="msg" id="bMsg"></div>
+    <div class="actions" id="bActions">
+      <button id="aThrow">🎯 Kast Flirt-bold</button>
+      <button id="aCharm" class="secondary">💬 Charmér</button>
+      <button id="aRun" class="secondary">🏃 Løb væk</button>
+    </div>
+    <button id="bContinue" class="hidden" style="width:100%">Fortsæt</button>
+  </div>
+</section>
+
+<!-- Fanget -->
+<section id="scrCaught" class="screen center hidden">
+  <h2 class="title-font caught-title">Fanget! 🎉</h2>
+  <div id="cCard" style="width:100%;max-width:440px"></div>
+  <button id="cBtn" style="margin-top:16px;width:100%;max-width:440px">Fortsæt jagten</button>
+</section>
+
+<!-- Slut -->
+<section id="scrEnd" class="screen center hidden">
+  <h1 class="title-font big-title">Tiden er gået!</h1>
+  <p class="big">Du fangede <b id="eCount">0</b></p>
+  <p class="muted">Kig op på tv'et – nu skal fangsterne præsenteres.</p>
+  <div id="eList" class="dex-list"></div>
+</section>
+
+<!-- Dex -->
+<section id="scrDex" class="screen hidden" style="overflow:auto">
+  <div class="dex-head">
+    <h2 class="title-font">Ex-Dex</h2>
+    <button id="dClose" class="secondary">Luk</button>
+  </div>
+  <div id="dList" class="dex-list"></div>
+</section>
+
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/data.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/common.js"></script>
+<script src="js/world.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>

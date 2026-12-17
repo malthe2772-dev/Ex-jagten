@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ex-Jagten – Admin</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { padding: 16px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .cr { background: #231d4a; border-radius: 14px; padding: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+  .cr:hover { border-color: #ffd60a; }
+  .cr img { display: block; margin: 0 auto 6px; }
+  .cr .n { font-weight: 800; margin-bottom: 4px; }
+  .cr .l { font-size: .8rem; color: #9d95d6; margin-top: 4px; }
+  .editor { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .editor { grid-template-columns: 1fr; } }
+  .preview { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .preview canvas { background: radial-gradient(circle, #3d3580 0%, #241e4f 70%); border-radius: 18px; max-width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 7px 11px; border-radius: 999px; background: #3b3566; color: #fff; box-shadow: none; font-size: .85rem; }
+  .chip.on { background: #ffd60a; color: #1b1b2f; }
+  .sw { width: 32px; height: 32px; border-radius: 50%; padding: 0; box-shadow: none; border: 3px solid transparent; }
+  .sw.on { border-color: #fff; outline: 2px solid #ffd60a; }
+  .modal { position: fixed; inset: 0; background: rgba(10,8,25,.85); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 20px; z-index: 50; }
+  .modal .card { width: 100%; max-width: 1000px; }
+  .hint { font-size: .8rem; color: #9d95d6; margin-top: 4px; }
+  .section-title { margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="pinGate" class="card" style="max-width:360px;margin:60px auto;text-align:center">
+    <h2 class="title-font">Admin</h2>
+    <p class="muted">Skriv admin-koden</p>
+    <input id="pin" type="password" inputmode="numeric" placeholder="Kode">
+    <p><button id="pinBtn">Lås op</button></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <header>
+      <div>
+        <h1 class="title-font">Ex-Jagten · Admin</h1>
+        <div class="muted"><span id="count">0</span> væsner indskrevet</div>
+      </div>
+      <div class="row">
+        <button id="newBtn">+ Nyt væsen</button>
+        <a href="tv.html"><button class="secondary">Gå til tv-skærm</button></a>
+      </div>
+    </header>
+
+    <div id="list" class="grid"></div>
+    <p id="empty" class="muted hidden">Ingen væsner endnu. Tryk på "+ Nyt væsen" for at komme i gang.</p>
+
+    <h2 class="section-title">Værktøjer</h2>
+    <div class="card">
+      <div class="row">
+        <button class="secondary" id="exportBtn">⬇️ Gem backup (fil)</button>
+        <button class="secondary" id="importBtn">⬆️ Hent backup (fil)</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+        <button class="secondary" id="sampleBtn">🧪 Indsæt 12 testvæsner</button>
+        <button class="danger" id="delTestBtn">Slet testvæsner</button>
+        <button class="danger" id="resetGameBtn">Nulstil spil (spillere og fangster)</button>
+      </div>
+      <p class="hint">Tip: Gem en backup, når du har skrevet alle væsnerne ind. Testvæsnerne er dem, hvis navn starter med "Test-".</p>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="card">
+    <div class="editor">
+      <div>
+        <h2 id="edTitle">Nyt væsen</h2>
+        <label>Navn</label>
+        <input id="fName" maxlength="40" placeholder="Fx Sofie eller Festival-Sofie">
+        <div class="hint">Kun fornavn eller øgenavn – ikke efternavn.</div>
+
+        <label>Findested (hvor i verdenen hun dukker op)</label>
+        <select id="fLoc"></select>
+
+        <label>Type</label>
+        <select id="fType"></select>
+
+        <label>Varighed i naturen</label>
+        <input id="fDur" maxlength="60" placeholder="Fx En kebab og en nat, 2 uger, 3 år">
+
+        <label>Specialangreb</label>
+        <input id="fSpec" maxlength="60" placeholder="Fx Ghoster en, Svarer efter 4 dage">
+
+        <label>Dex-tekst</label>
+        <textarea id="fDex" maxlength="300" placeholder="Fx Når denne art først ses, mister hannen al dømmekraft."></textarea>
+      </div>
+
+      <div>
+        <div class="preview">
+          <canvas id="prev" class="pixel"></canvas>
+          <button class="secondary" id="randFig">🎲 Tilfældig figur</button>
+        </div>
+        <label>Frisure</label><div class="chips" id="cHair"></div>
+        <label>Hårfarve</label><div class="chips" id="cHairColor"></div>
+        <label>Hudfarve</label><div class="chips" id="cSkin"></div>
+        <label>Tøj</label><div class="chips" id="cOutfit"></div>
+        <label>Tøjfarve</label><div class="chips" id="cOutfitColor"></div>
+        <label>Ting i hånden</label><div class="chips" id="cItem"></div>
+        <label>Tilbehør</label><div class="chips" id="cAcc"></div>
+        <div class="hint">Typen tilføjer automatisk sit eget twist til figuren.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      <button class="danger" id="delBtn">Slet</button>
+      <div class="row">
+        <button class="secondary" id="cancelBtn">Annullér</button>
+        <button id="saveBtn">Gem væsen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/data.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

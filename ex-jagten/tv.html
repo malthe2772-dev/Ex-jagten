@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ex-Jagten – TV</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<!-- Lobby -->
+<section id="tvLobby" class="tv hidden">
+  <div class="lobby-grid">
+    <div class="lobby-left">
+      <h1 class="title-font logo">Ex-Jagten</h1>
+      <p class="sub">Nytårsaften · Hvem bliver årets mestertræner?</p>
+      <div class="players" id="lPlayers"></div>
+      <p class="muted" id="lInfo"></p>
+      <div class="row controls">
+        <label style="margin:0">Spilletid</label>
+        <select id="lDur" style="width:auto">
+          <option value="120">2 min</option>
+          <option value="180">3 min</option>
+          <option value="300">5 min</option>
+          <option value="420">7 min</option>
+          <option value="600">10 min</option>
+        </select>
+        <button id="lStart" class="start-btn">▶ Start spillet</button>
+      </div>
+    </div>
+    <div class="lobby-right">
+      <div class="qr" id="qr"></div>
+      <p class="scan">Scan for at være med!</p>
+      <p class="url" id="url"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Spil i gang -->
+<section id="tvPlay" class="tv hidden">
+  <div class="play-grid">
+    <div>
+      <div class="big-timer" id="pTimer">5:00</div>
+      <div class="remaining" id="pRemaining"></div>
+      <div class="zones" id="pZones"></div>
+    </div>
+    <div>
+      <h2>🏆 Stilling</h2>
+      <div id="pBoard" class="board"></div>
+    </div>
+    <div>
+      <h2>📣 Seneste fangster</h2>
+      <div id="pFeed" class="feed"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Præsentation -->
+<section id="tvPresent" class="tv hidden">
+  <div id="prBody" class="present"></div>
+  <div class="present-nav">
+    <button class="secondary" id="prBack">◀ Tilbage</button>
+    <span class="muted" id="prPos"></span>
+    <button id="prNext">Næste ▶</button>
+  </div>
+</section>
+
+<!-- Finale -->
+<section id="tvFinal" class="tv hidden">
+  <div class="final">
+    <p class="sub">Årets mestertræner 2026 er …</p>
+    <div id="fWinner"></div>
+    <div id="fBoard" class="board final-board"></div>
+    <div class="row" style="justify-content:center;margin-top:20px">
+      <button class="secondary" id="fNew">Nyt spil</button>
+    </div>
+  </div>
+</section>
+
+<div class="corner">
+  <a href="admin.html" class="muted">Admin</a> ·
+  <a href="#" id="resetLink" class="muted">Nulstil</a> ·
+  <a href="#" id="fsLink" class="muted">Fuld skærm</a>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/data.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/common.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/tv.js"></script>
+</body>
+</html>
