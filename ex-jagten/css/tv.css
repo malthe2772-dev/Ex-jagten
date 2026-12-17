@@ -27,7 +27,7 @@ h2 { font-size: 3vh; }
 .big-timer.low { color: #ff4d6d; animation: pulse .6s infinite alternate; }
 @keyframes pulse { to { transform: scale(1.05); } }
 .remaining { font-size: 3vh; font-weight: 800; margin: 2vh 0; }
-.zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vh; }
+.zones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1vh; }
 .zones div { background: #231d4a; border-radius: 1vh; padding: 1vh; text-align: center; font-size: 1.8vh; }
 .zones b { display: block; font-size: 3vh; color: #ffd60a; }
 .zones .empty b { color: #5d5590; }

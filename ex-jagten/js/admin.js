@@ -44,7 +44,7 @@
           <div class="n">${EXJ.esc(c.name)}</div>
           ${EXJ.typeBadge(c.type)}
           ${rarityLabel(c)}
-          <div class="l">📍 ${EXJ.esc(EXJ.locById(c.location).short)}</div>
+          <div class="l">📍 ${EXJ.esc(EXJ.locById(c.location).short)}${EXJ.isValidLoc(c.location) ? "" : ` <b style="color:#ff9f1c" title="Gammelt findested – vælg et nyt">⚠️</b>`}</div>
         </div>`;
       })
       .join("");
@@ -146,7 +146,7 @@
     const c = id ? creatures[id] : { location: EXJ.LOCATIONS[0].id, type: EXJ.TYPES[0].id, figure: EXJ.defaultFigure() };
     $("edTitle").textContent = id ? "Redigér væsen" : "Nyt væsen";
     $("fName").value = c.name || "";
-    $("fLoc").value = c.location;
+    $("fLoc").value = EXJ.normLoc(c.location);
     $("fType").value = c.type;
     $("fDur").value = c.duration || "";
     $("fSpec").value = c.special || "";

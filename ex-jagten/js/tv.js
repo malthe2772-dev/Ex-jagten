@@ -126,9 +126,8 @@
     const total = Object.keys(creatures).length;
     const left_ = Object.keys(creatures).filter((id) => !caught[id]).length;
     $("pRemaining").textContent = `${left_} af ${total} væsner er stadig på fri fod`;
-    const valid = new Set(EXJ.LOCATIONS.map((l) => l.id));
     const zhtml = EXJ.LOCATIONS.map((l) => {
-      const n = Object.keys(creatures).filter((id) => !caught[id] && (valid.has(creatures[id].location) ? creatures[id].location : "byen") === l.id).length;
+      const n = Object.keys(creatures).filter((id) => !caught[id] && EXJ.normLoc(creatures[id].location) === l.id).length;
       return `<div class="${n ? "" : "empty"}"><b>${n}</b>${EXJ.esc(l.short)}</div>`;
     }).join("");
     if ($("pZones").innerHTML !== zhtml) $("pZones").innerHTML = zhtml;

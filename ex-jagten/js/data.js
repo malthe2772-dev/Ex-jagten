@@ -18,21 +18,24 @@ EXJ.TYPES = [
   { id: "festdyr", name: "Festdyr", color: "#ff9f1c", emoji: "🎉" },
 ];
 
-// Findesteder = områder i verdenen. Rækkefølge = 3x3-gitter på kortet.
+// Findesteder = områder i verdenen. gx/gy = placering i 3x3-gitteret.
 EXJ.LOCATIONS = [
-  { id: "strand", name: "Stranden", short: "Strand" },
-  { id: "festival", name: "Festivalpladsen", short: "Festival" },
-  { id: "ferie", name: "Ferieøen", short: "Ferie" },
-  { id: "bar", name: "Baren", short: "Bar" },
-  { id: "byen", name: "Byen", short: "Byen" },
-  { id: "fitness", name: "Fitnesscentret", short: "Fitness" },
-  { id: "fest", name: "Festen", short: "Fest" },
-  { id: "arbejde", name: "Arbejdet", short: "Arbejde" },
-  { id: "app", name: "Swipe-skoven", short: "Dating-app" },
+  { id: "skole", name: "Folkeskolen", short: "Folkeskolen", sign: "FOLKESKOLEN", gx: 0, gy: 0 },
+  { id: "festival", name: "Festivalpladsen", short: "Festival", sign: "FESTIVAL", gx: 1, gy: 0 },
+  { id: "app", name: "Swipe-skoven", short: "Swipe-skoven", sign: "SWIPE-SKOVEN", gx: 0, gy: 1 },
+  { id: "bar", name: "East End – baren", short: "East End – baren", sign: "EAST END BAR", gx: 1, gy: 1 },
+  { id: "dans", name: "East End – dansegulvet", short: "East End – dansegulvet", sign: "DANSEGULVET", gx: 2, gy: 1 },
+  { id: "aarhus", name: "Aarhus", short: "Aarhus", sign: "AARHUS", gx: 1, gy: 2 },
+  { id: "insta", name: "Insta-parken", short: "Insta", sign: "INSTA-PARKEN", gx: 2, gy: 2 },
 ];
+EXJ.START_LOC = "bar";
+// Gamle findesteder fra første version flyttes automatisk
+EXJ.LEGACY_LOC = { byen: "bar", fest: "dans", strand: "bar", ferie: "bar", fitness: "bar", arbejde: "bar" };
+EXJ.isValidLoc = (id) => EXJ.LOCATIONS.some((l) => l.id === id);
+EXJ.normLoc = (id) => (EXJ.isValidLoc(id) ? id : EXJ.LEGACY_LOC[id] || EXJ.START_LOC);
 
 EXJ.typeById = (id) => EXJ.TYPES.find((t) => t.id === id) || { id, name: id || "?", color: "#999", emoji: "✨" };
-EXJ.locById = (id) => EXJ.LOCATIONS.find((l) => l.id === id) || { id, name: id || "?", short: id || "?" };
+EXJ.locById = (id) => EXJ.LOCATIONS.find((l) => l.id === EXJ.normLoc(id));
 
 // Figur-muligheder
 EXJ.FIG = {
@@ -179,7 +182,7 @@ EXJ.settingsWithDefaults = (s) => {
 EXJ.autoRarity = (count) => (count >= 5 ? "common" : count >= 3 ? "rare" : count === 2 ? "epic" : "legendary");
 EXJ.rarityOf = (c, all) => {
   if (c && c.rarity && c.rarity !== "auto") return c.rarity;
-  const n = Object.values(all || {}).filter((x) => x.location === c.location).length;
+  const n = Object.values(all || {}).filter((x) => EXJ.normLoc(x.location) === EXJ.normLoc(c.location)).length;
   return EXJ.autoRarity(n);
 };
 

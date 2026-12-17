@@ -212,7 +212,8 @@
     const tx = Math.floor(pos.x), ty = Math.floor(pos.y), key = tx + "," + ty;
     if (key !== lastTile) {
       lastTile = key;
-      if (W.isTall(tx, ty) && encounterCooldown <= 0 && Math.random() < 0.2) tryEncounter(W.zoneAt(tx, ty).id);
+      const zz = W.zoneAt(tx, ty);
+      if (zz && W.isTall(tx, ty) && encounterCooldown <= 0 && Math.random() < 0.2) tryEncounter(zz.id);
     }
 
     // send position
@@ -302,15 +303,14 @@
       if (left <= 0 && current !== "scrEnd" && me()) route();
     }
     if (current === "scrGame") {
-      const z = W.zoneAt(Math.floor(pos.x), Math.floor(pos.y));
+      const z = W.zoneAt(Math.floor(pos.x), Math.floor(pos.y)) || EXJ.locById(EXJ.START_LOC);
       const n = Object.keys(creatures).filter((id) => isUncaught(id) && locOf(id) === z.id).length;
       $("hZone").textContent = `📍 ${z.name} · ${n === 0 ? "ingen her" : n + " gemmer sig her"}`;
       $("hCount").textContent = myCatches().length + " · " + myPoints() + "p";
     }
   }, 250);
 
-  const validLoc = new Set(EXJ.LOCATIONS.map((l) => l.id));
-  const locOf = (id) => (validLoc.has(creatures[id].location) ? creatures[id].location : "byen");
+  const locOf = (id) => EXJ.normLoc(creatures[id].location);
 
   // =========================================================
   //  KAMP
