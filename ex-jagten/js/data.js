@@ -165,11 +165,18 @@ EXJ.DEFAULT_SETTINGS = {
   missFlee: 70,     // kast ved siden af: chance (%) for at hun stikker af
   perfectBonus: 10, // perfekt timing: + procentpoint
   turnFlee: 8,      // almindelig chance (%) for at hun stikker af efter hver tur
+  encounterRate: 20, // chance (%) for kamp pr. skridt i højt græs
+  winnerSong: "",   // YouTube-link til vindersangen
+  winnerSongStart: 0, // start sangen ved sekund
 };
 EXJ.settingsWithDefaults = (s) => {
   const d = JSON.parse(JSON.stringify(EXJ.DEFAULT_SETTINGS));
   s = s || {};
-  for (const k of Object.keys(d)) if (k !== "rarity" && s[k] != null && !isNaN(+s[k])) d[k] = +s[k];
+  for (const k of Object.keys(d)) {
+    if (k === "rarity" || s[k] == null) continue;
+    if (typeof d[k] === "string") d[k] = String(s[k]);
+    else if (!isNaN(+s[k])) d[k] = +s[k];
+  }
   for (const r of Object.keys(d.rarity))
     for (const f of ["chance", "points"]) {
       const v = s.rarity && s.rarity[r] && s.rarity[r][f];
@@ -178,12 +185,16 @@ EXJ.settingsWithDefaults = (s) => {
   return d;
 };
 
-// Automatisk sjældenhed ud fra hvor mange der er fundet samme sted
-EXJ.autoRarity = (count) => (count >= 5 ? "common" : count >= 3 ? "rare" : count === 2 ? "epic" : "legendary");
-EXJ.rarityOf = (c, all) => {
-  if (c && c.rarity && c.rarity !== "auto") return c.rarity;
-  const n = Object.values(all || {}).filter((x) => EXJ.normLoc(x.location) === EXJ.normLoc(c.location)).length;
-  return EXJ.autoRarity(n);
+// Sjældenhed vælges manuelt pr. væsen (standard: Almindelig)
+EXJ.rarityOf = (c) => (c && EXJ.RARITIES.some((r) => r.id === c.rarity) ? c.rarity : "common");
+
+// YouTube-link -> { id, start }
+EXJ.parseYouTube = (url) => {
+  if (!url) return null;
+  const m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  if (!m) return null;
+  const t = String(url).match(/[?&#](?:t|start)=(?:(\d+)m)?(\d+)s?/);
+  return { id: m[1], start: t ? (+(t[1] || 0)) * 60 + +t[2] : 0 };
 };
 
 // Animationer til charme-svar

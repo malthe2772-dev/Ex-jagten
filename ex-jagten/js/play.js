@@ -213,7 +213,7 @@
     if (key !== lastTile) {
       lastTile = key;
       const zz = W.zoneAt(tx, ty);
-      if (zz && W.isTall(tx, ty) && encounterCooldown <= 0 && Math.random() < 0.2) tryEncounter(zz.id);
+      if (zz && W.isTall(tx, ty) && encounterCooldown <= 0 && Math.random() * 100 < settings.encounterRate) tryEncounter(zz.id);
     }
 
     // send position

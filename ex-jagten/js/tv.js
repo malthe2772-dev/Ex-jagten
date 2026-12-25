@@ -67,6 +67,7 @@
 
   function render() {
     if (!Object.values(loaded).every(Boolean) || !game) return;
+    if (game.state !== "final" && current === "tvFinal") { stopSong(); stopFx(); }
     if (game.state === "lobby" || !game.startAt) return renderLobby();
     if (game.state === "playing") return renderPlay();
     if (game.state === "present") return renderPresent();
@@ -155,8 +156,9 @@
     if (finishing) return;
     finishing = true;
     tone([784, 659, 523, 392], 0.2);
-    // præsentationsrækkefølge: færrest først, vinderen til sidst
-    const order = ranking().reverse().map((r) => r.id);
+    // præsentationsrækkefølge: tilfældig (top 3 afsløres bagefter på skamlen)
+    const order = Object.keys(players);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     await Backend.update("game", { state: "present", order, pi: 0, ci: -1 });
     finishing = false;
   }
@@ -177,7 +179,7 @@
       html = `<div class="pintro">
         <img class="pixel" src="${EXJ.trainerURL(p.color, 12)}" alt="">
         <h1>${EXJ.esc(p.name)}</h1>
-        <p>fangede <b style="color:#ffd60a">${list.length}</b> ${list.length === 1 ? "væsen" : "væsner"} · <b style="color:#ffd60a">${pointsFor(pidNow)}</b> point</p>
+        <p>fangede <b style="color:#ffd60a">${list.length}</b> ${list.length === 1 ? "væsen" : "væsner"}</p>
         ${list.length ? "" : `<p class="muted">Bedre held næste år! 😅</p>`}
       </div>`;
     } else {
@@ -211,7 +213,7 @@
     if (delta > 0) {
       if (ci + 1 < count(pi)) ci++;
       else if (pi + 1 < order.length) { pi++; ci = -1; }
-      else return Backend.update("game", { state: "final" });
+      else return Backend.update("game", { state: "final", podium: 0 });
     } else {
       if (ci > -1) ci--;
       else if (pi > 0) { pi--; ci = count(pi) - 1; }
@@ -227,27 +229,146 @@
     if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step(-1); }
   });
 
-  // ---------- finale ----------
+  // ---------- finale: skamlen ----------
+  let shown = null, rolling = false;
   function renderFinal() {
-    const r = ranking();
-    const top = r.length ? r[0].pts : 0;
-    const winners = r.filter((x) => x.pts === top && top > 0);
-    const whtml = winners.length
-      ? winners
-          .map((w) => `<div class="winner"><img class="pixel" src="${EXJ.trainerURL(w.p.color, 14)}" alt=""><h1>${EXJ.esc(w.p.name)}</h1><p>med ${w.pts} point og ${w.n} ${w.n === 1 ? "fangst" : "fangster"}! 🏆</p></div>`)
-          .join("")
-      : `<div class="winner"><h1>Ingen!</h1><p>Ingen fangede noget i år 😅</p></div>`;
-    if ($("fWinner").dataset.h !== whtml) { $("fWinner").innerHTML = whtml; $("fWinner").dataset.h = whtml; }
-    $("fBoard").innerHTML = r
-      .map((x, i) => `<div class="brow ${x.pts === top && top ? "first" : ""}"><span>${i + 1}.</span><img class="pixel" src="${EXJ.trainerURL(x.p.color, 4)}" alt=""><span class="n">${EXJ.esc(x.p.name)} <small class="muted">(${x.n} fangster)</small></span><span class="c">${x.pts} p</span></div>`)
-      .join("");
-    if (current !== "tvFinal") { tone([523, 659, 784, 1047, 784, 1047], 0.15); startFx(); }
+    if (current !== "tvFinal") { shown = null; rolling = false; }
     show("tvFinal");
+    const r = ranking();
+    const top = r.slice(0, 3), n = top.length;
+    const target = Math.max(0, Math.min(n, game.podium || 0));
+    if (shown === null) {
+      shown = target;
+      if (shown === n && n) startFx();
+    }
+    if (!rolling && target > shown) {
+      // trommehvirvel, derefter afsløring
+      rolling = true;
+      const idx = n - shown - 1;
+      drumroll(3.2);
+      setTimeout(() => {
+        rolling = false;
+        shown++;
+        crash();
+        if (idx === 0) { playSong(); startFx(); }
+        renderFinal();
+      }, 3300);
+    } else if (!rolling && target < shown) {
+      shown = target;
+      if (shown < n) { stopSong(); stopFx(); }
+    }
+
+    const slot = (i) => {
+      const x = top[i];
+      const place = i + 1;
+      const revealed = x && i >= n - shown;
+      const isRolling = x && rolling && i === n - shown - 1;
+      const who = !x ? "" : revealed
+        ? `<img class="pixel" src="${EXJ.trainerURL(x.p.color, 12)}" alt=""><div class="nm">${EXJ.esc(x.p.name)}</div><div class="pts">${x.pts} point · ${x.n} ${x.n === 1 ? "fangst" : "fangster"}</div>`
+        : `<div class="q">${isRolling ? "🥁" : "?"}</div>`;
+      return `<div class="pslot p${place} ${revealed ? "reveal" : ""} ${isRolling ? "rolling" : ""}"><div class="who">${who}</div><div class="block">${place}</div></div>`;
+    };
+    const html = n ? slot(1) + slot(0) + slot(2) : `<p class="sub">Ingen trænere i år 😅</p>`;
+    const key = shown + ":" + rolling + ":" + top.map((x) => x.id + x.pts).join();
+    if ($("fPodium").dataset.k !== key) { $("fPodium").innerHTML = html; $("fPodium").dataset.k = key; }
+
+    const winner = n && shown === n ? top[0] : null;
+    $("fTitle").textContent = winner ? `🏆 Årets mestertræner: ${winner.p.name}! 🏆` : rolling ? "🥁 🥁 🥁" : "Årets mestertræner 2026";
+    $("fRest").innerHTML = shown === n
+      ? r.slice(3).map((x, i) => `<div class="brow"><span>${i + 4}.</span><img class="pixel" src="${EXJ.trainerURL(x.p.color, 4)}" alt=""><span class="n">${EXJ.esc(x.p.name)}</span><span class="c">${x.pts} p</span></div>`).join("")
+      : "";
+    $("fNext").textContent = shown < n ? `🥁 Afslør nr. ${n - shown}` : "🎉 Færdig";
+    $("fNext").disabled = rolling || shown >= n;
+    $("fBack").disabled = rolling;
   }
+  $("fNext").onclick = () => {
+    if (rolling || !game || game.state !== "final") return;
+    const n = Math.min(3, ranking().length);
+    if ((game.podium || 0) < n) Backend.update("game", { podium: (game.podium || 0) + 1 });
+  };
+  $("fBack").onclick = () => {
+    if (rolling || !game || game.state !== "final") return;
+    if ((game.podium || 0) > 0) Backend.update("game", { podium: game.podium - 1 });
+    else Backend.update("game", { state: "present" });
+  };
+  window.addEventListener("keydown", (e) => {
+    if (current !== "tvFinal") return;
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter" || e.key === "PageDown") { e.preventDefault(); $("fNext").click(); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); $("fBack").click(); }
+  });
   $("fNew").onclick = async () => {
     if (!confirm("Start et nyt spil? Fangsterne nulstilles, men spillerne bliver.")) return;
+    stopSong();
     await EXJ.resetGame(false);
   };
+
+  // ---------- trommehvirvel, bækken og sang ----------
+  function actx() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  }
+  let noiseBuf = null;
+  function noise(ac) {
+    if (noiseBuf) return noiseBuf;
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+  function drumroll(dur) {
+    try {
+      const ac = actx(), t0 = ac.currentTime + 0.05;
+      let t = 0, i = 0;
+      while (t < dur) {
+        const p = t / dur;
+        const src = ac.createBufferSource();
+        src.buffer = noise(ac);
+        const bp = ac.createBiquadFilter();
+        bp.type = "bandpass"; bp.frequency.value = 1700 + (i % 2) * 300; bp.Q.value = 0.8;
+        const g = ac.createGain();
+        const vol = 0.06 + 0.5 * p * p;
+        g.gain.setValueAtTime(vol, t0 + t);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + t + 0.06);
+        src.connect(bp).connect(g).connect(ac.destination);
+        src.start(t0 + t, Math.random() * 0.5, 0.08);
+        t += 0.055 - 0.02 * p; // bliver hurtigere
+        i++;
+      }
+    } catch (e) {}
+  }
+  function crash() {
+    try {
+      const ac = actx(), t0 = ac.currentTime;
+      const src = ac.createBufferSource();
+      src.buffer = noise(ac);
+      const hp = ac.createBiquadFilter();
+      hp.type = "highpass"; hp.frequency.value = 3500;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.5, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.8);
+      src.connect(hp).connect(g).connect(ac.destination);
+      src.start(t0, 0, 1);
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.frequency.setValueAtTime(110, t0);
+      o.frequency.exponentialRampToValueAtTime(45, t0 + 0.4);
+      og.gain.setValueAtTime(0.6, t0);
+      og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.5);
+      o.connect(og).connect(ac.destination);
+      o.start(t0); o.stop(t0 + 0.5);
+    } catch (e) {}
+  }
+  function playSong() {
+    const y = EXJ.parseYouTube(settings.winnerSong);
+    if (!y) { tone([523, 659, 784, 1047, 784, 1047, 1319], 0.18); return; }
+    const start = settings.winnerSongStart || y.start || 0;
+    $("song").innerHTML = `<iframe src="https://www.youtube.com/embed/${y.id}?autoplay=1&start=${start}&rel=0&playsinline=1&controls=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    $("song").classList.remove("hidden");
+  }
+  function stopSong() {
+    $("song").innerHTML = "";
+    $("song").classList.add("hidden");
+  }
 
   // ---------- fyrværkeri ----------
   const fx = $("fx"), fctx = fx.getContext("2d");

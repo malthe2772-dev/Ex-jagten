@@ -65,6 +65,29 @@ h2 { font-size: 3vh; }
 .pcard .dex-text { font-size: 3vh; font-style: italic; background: #15112f; border-radius: 2vh; padding: 2vh 3vh; border-left: .8vh solid #ffd60a; }
 .pcard .owner { font-size: 2.4vh; color: #9d95d6; margin-bottom: 1vh; }
 
+.podium-title { font-size: 6vh; color: #ffd60a; text-shadow: .4vh .4vh 0 #ff4d6d; margin: 0 0 2vh; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 2vw; height: 58vh; width: 100%; }
+.pslot { width: 22vw; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.pslot .who { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 26vh; }
+.pslot .who img { height: 18vh; }
+.pslot .who .nm { font-size: 4vh; font-weight: 900; margin-top: 1vh; }
+.pslot .who .pts { font-size: 2.6vh; color: #ffd60a; font-weight: 800; }
+.pslot .who .q { font-size: 14vh; font-weight: 900; color: #3b3566; line-height: 1; }
+.pslot .block { width: 100%; border-radius: 1.5vh 1.5vh 0 0; display: flex; align-items: flex-start; justify-content: center; font-size: 10vh; font-weight: 900; color: #1b1b2f; padding-top: 1vh; box-shadow: inset 0 -2vh 0 rgba(0,0,0,.15); }
+.pslot.p1 .block { height: 30vh; background: linear-gradient(#ffe066, #f4b400); }
+.pslot.p2 .block { height: 22vh; background: linear-gradient(#f1f3f5, #adb5bd); }
+.pslot.p3 .block { height: 15vh; background: linear-gradient(#f0a868, #b5651d); }
+.pslot.reveal .who { animation: pop .6s; }
+.pslot.p1.reveal .who img { animation: bounce 1s infinite alternate; }
+.pslot.rolling .who .q { color: #ffd60a; animation: drum .12s infinite alternate; }
+.pslot.rolling .block { filter: brightness(1.4); box-shadow: 0 0 6vh #ffd60a; }
+@keyframes drum { from { transform: translateY(-.6vh) rotate(-4deg); } to { transform: translateY(.6vh) rotate(4deg); } }
+.rest-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 1.5vw; margin-top: 2.5vh; font-size: 2.2vh; }
+.rest-board .brow { font-size: 2.2vh; padding: .6vh 1.2vh; }
+.rest-board .brow img { height: 3.5vh; }
+.final-nav { position: fixed; left: 4vw; right: 4vw; bottom: 3vh; z-index: 6; }
+.song { position: fixed; left: 2vw; top: 2vh; z-index: 7; border-radius: 1.5vh; overflow: hidden; border: .4vh solid #ffd60a; box-shadow: 0 0 4vh #ffd60a88; }
+.song iframe { display: block; width: 24vh; height: 13.5vh; border: 0; }
 .final { text-align: center; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .winner img { height: 30vh; animation: bounce 1s infinite alternate; }
 @keyframes bounce { to { transform: translateY(-2vh); } }
